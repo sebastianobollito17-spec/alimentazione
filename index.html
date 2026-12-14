@@ -59,13 +59,13 @@
     // =========================================================================
     const STORAGE_KEY_STATE = 'sebastiano_meal_builder_v3_state';
     const STORAGE_KEY_SHOPPING = 'sebastiano_meal_builder_v3_shopping';
+    const STORAGE_KEY_NOTES = 'sebastiano_meal_builder_v3_notes';
 
     // =========================================================================
     // TEMI CROMATICI RIPOSANTI PER LE SEZIONI MACRO (TINTE SCURE + SFONDI TENUI)
     // =========================================================================
     const MACRO_THEMES = {
       carb: {
-        // Blu notte / ardesia scuro (#1E3A5F) + azzurro-ardesia chiarissimo (#F0F5FA)
         boxIdle: 'bg-[#F0F5FA]/75 border-[#C3D4E6]',
         boxActive: 'bg-[#E5EFF9] border-2 border-[#1E3A5F] shadow-sm',
         headerBorder: 'border-[#C3D4E6]',
@@ -78,7 +78,6 @@
         qtyLabel: 'text-[#1E3A5F]'
       },
       prot: {
-        // Verde bosco / salvia scuro (#1B5E3A) + verde salvia tenue (#EFF7F2)
         boxIdle: 'bg-[#EFF7F2]/75 border-[#BBD9C7]',
         boxActive: 'bg-[#E2F2E8] border-2 border-[#1B5E3A] shadow-sm',
         headerBorder: 'border-[#BBD9C7]',
@@ -91,7 +90,6 @@
         qtyLabel: 'text-[#1B5E3A]'
       },
       grassi: {
-        // Ambra bruciato / ocra scuro (#8A4B08) + sabbia/ambra chiarissimo (#FDF6EC)
         boxIdle: 'bg-[#FDF6EC]/80 border-[#E6CFA8]',
         boxActive: 'bg-[#FAECD7] border-2 border-[#8A4B08] shadow-sm',
         headerBorder: 'border-[#E6CFA8]',
@@ -104,7 +102,6 @@
         qtyLabel: 'text-[#8A4B08]'
       },
       verdure: {
-        // Verde oliva / muschio scuro (#3B5E2B) + verde muschio tenue (#F2F7EE)
         boxIdle: 'bg-[#F2F7EE]/80 border-[#C5D9B8]',
         boxActive: 'bg-[#E6F0DF] border-2 border-[#3B5E2B] shadow-sm',
         headerBorder: 'border-[#C5D9B8]',
@@ -129,8 +126,8 @@
       step: 25,
       min: 50,
       max: 450,
-      kcalPerUnit: 0.46, // ~92 kcal per 200g
-      protPerUnit: 0.033 // ~6.6g pro per 200g
+      kcalPerUnit: 0.46,
+      protPerUnit: 0.033
     };
 
     const BASE_MIELE_EXTRA = {
@@ -141,13 +138,13 @@
       step: 5,
       min: 5,
       max: 30,
-      kcalPerUnit: 3.04, // ~30 kcal per 10g
+      kcalPerUnit: 3.04,
       protPerUnit: 0.003
     };
 
     // =========================================================================
     // CATALOGO COMPLETO DEI 5 PASTI DIVISI PER SEZIONI MACRO
-    // Ogni sezione ha come prima scelta "Niente (0 kcal · 0g pro)"
+    // Ogni sezione ha "Niente" come prima scelta e "Altro..." come ultima
     // =========================================================================
     const MEALS_CONFIG = [
       {
@@ -390,13 +387,11 @@
             macroType: 'PROTEINE (Cucina Mamma o Tuo Salvacena)',
             hint: 'Scegli 1 secondo cucinato da mamma OPPURE 1 salvacena d\'emergenza (insaccati bloccati se già usati a pranzo).',
             items: [
-              // Cucinate da mamma
               { id: 'cen_mamma_pollo', name: 'Pollo (cucinato da mamma)', unit: 'g', defaultAmount: 150, step: 25, min: 75, max: 250, kcalPerUnit: 1.25, protPerUnit: 0.25, sourceGroup: 'mamma' },
               { id: 'cen_mamma_carne', name: 'Carne (cucinata da mamma)', unit: 'g', defaultAmount: 150, step: 25, min: 75, max: 250, kcalPerUnit: 1.65, protPerUnit: 0.23, sourceGroup: 'mamma' },
               { id: 'cen_mamma_hamburger', name: 'Hamburger (cucinato da mamma)', unit: 'g', defaultAmount: 120, step: 30, min: 60, max: 220, kcalPerUnit: 2.1, protPerUnit: 0.19, sourceGroup: 'mamma' },
               { id: 'cen_mamma_pesce', name: 'Pesce (cucinato da mamma)', unit: 'g', defaultAmount: 160, step: 40, min: 80, max: 280, kcalPerUnit: 1.15, protPerUnit: 0.2, sourceGroup: 'mamma' },
               { id: 'cen_mamma_bastoncini', name: 'Bastoncini (cucinati da mamma)', unit: 'g', defaultAmount: 120, step: 30, min: 60, max: 210, kcalPerUnit: 2.05, protPerUnit: 0.125, sourceGroup: 'mamma' },
-              // Tuo salvacena d'emergenza
               { id: 'cen_salv_bresaola', name: 'Bresaola (salvacena d\'emergenza)', unit: 'g', defaultAmount: 80, step: 20, min: 40, max: 150, kcalPerUnit: 1.51, protPerUnit: 0.33, sourceGroup: 'salvacena', isCuredMeat: true },
               { id: 'cen_salv_tonno', name: 'Tonno (salvacena d\'emergenza)', unit: 'g', defaultAmount: 112, step: 28, min: 56, max: 224, kcalPerUnit: 1.03, protPerUnit: 0.24, sourceGroup: 'salvacena' },
               { id: 'cen_salv_cotto', name: 'Prosciutto cotto (salvacena d\'emergenza)', unit: 'g', defaultAmount: 90, step: 30, min: 30, max: 160, kcalPerUnit: 1.35, protPerUnit: 0.21, sourceGroup: 'salvacena', isCuredMeat: true },
@@ -529,13 +524,15 @@
       }
     ];
 
-    // Stato iniziale pulito con "Niente" selezionato su ogni sezione macro
+    // Stato iniziale pulito con "Niente" selezionato su ogni sezione macro e dati per "Altro"
     function createDefaultBuilderState() {
       const selections = {};
       const amounts = {};
+      const customAltro = {};
       MEALS_CONFIG.forEach((meal) => {
         meal.sections.forEach((sec) => {
           selections[sec.id] = 'none';
+          customAltro[sec.id] = { name: '', kcal: 0, prot: 0 };
           sec.items.forEach((it) => {
             amounts[it.id] = it.defaultAmount;
           });
@@ -548,7 +545,8 @@
         baseHoneyEnabled: false,
         baseHoneyAmount: BASE_MIELE_EXTRA.defaultAmount,
         selections,
-        amounts
+        amounts,
+        customAltro
       };
     }
 
@@ -571,18 +569,28 @@
     // COMPONENTE PRINCIPALE APP
     // =========================================================================
     function App() {
-      // Caricamento iniziale da localStorage
+      // Caricamento iniziale da localStorage (pasti)
       const [builderState, setBuilderState] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEY_STATE);
           if (saved) {
             const parsed = JSON.parse(saved);
             const fallback = createDefaultBuilderState();
+            const mergedCustomAltro = { ...fallback.customAltro };
+            if (parsed.customAltro) {
+              Object.keys(fallback.customAltro).forEach((secId) => {
+                mergedCustomAltro[secId] = {
+                  ...fallback.customAltro[secId],
+                  ...(parsed.customAltro[secId] || {})
+                };
+              });
+            }
             return {
               ...fallback,
               ...parsed,
               selections: { ...fallback.selections, ...(parsed.selections || {}) },
-              amounts: { ...fallback.amounts, ...(parsed.amounts || {}) }
+              amounts: { ...fallback.amounts, ...(parsed.amounts || {}) },
+              customAltro: mergedCustomAltro
             };
           }
         } catch (e) {
@@ -591,6 +599,7 @@
         return createDefaultBuilderState();
       });
 
+      // Caricamento spunte lista spesa
       const [checkedShopping, setCheckedShopping] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEY_SHOPPING);
@@ -600,9 +609,20 @@
         }
       });
 
+      // Caricamento blocco note spesa (INDIPENDENTE dal reset giornaliero)
+      const [shoppingNotes, setShoppingNotes] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_NOTES);
+          return saved !== null ? saved : '';
+        } catch (e) {
+          return '';
+        }
+      });
+
       const [activeTab, setActiveTab] = useState('builder');
       const [mealFilter, setMealFilter] = useState('all');
       const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+      const [clearNotesConfirmOpen, setClearNotesConfirmOpen] = useState(false);
 
       // Salvataggio automatico su localStorage ad ogni modifica
       useEffect(() => {
@@ -621,41 +641,36 @@
         }
       }, [checkedShopping]);
 
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY_NOTES, shoppingNotes);
+        } catch (e) {
+          console.warn('Errore salvataggio blocco note:', e);
+        }
+      }, [shoppingNotes]);
+
       // =====================================================================
       // LOGICA REGOLE INTELLIGENTI DI BLOCCO / ESCLUSIONE AUTOMATICA
       // =====================================================================
       const ruleState = useMemo(() => {
         const sel = builderState.selections;
 
-        const colCarbItem = sel.col_carb !== 'none' ? ITEM_BY_ID[sel.col_carb] : null;
-        const merCarbItem = sel.mer_carb !== 'none' ? ITEM_BY_ID[sel.mer_carb] : null;
-        const merProtItem = sel.mer_prot !== 'none' ? ITEM_BY_ID[sel.mer_prot] : null;
-        const praProtItem = sel.pra_prot !== 'none' ? ITEM_BY_ID[sel.pra_prot] : null;
-        const spuProtItem = sel.spu_prot !== 'none' ? ITEM_BY_ID[sel.spu_prot] : null;
-        const cenProtItem = sel.cen_prot !== 'none' ? ITEM_BY_ID[sel.cen_prot] : null;
+        const colCarbItem = sel.col_carb && sel.col_carb !== 'none' && sel.col_carb !== 'altro' ? ITEM_BY_ID[sel.col_carb] : null;
+        const merCarbItem = sel.mer_carb && sel.mer_carb !== 'none' && sel.mer_carb !== 'altro' ? ITEM_BY_ID[sel.mer_carb] : null;
+        const merProtItem = sel.mer_prot && sel.mer_prot !== 'none' && sel.mer_prot !== 'altro' ? ITEM_BY_ID[sel.mer_prot] : null;
+        const praProtItem = sel.pra_prot && sel.pra_prot !== 'none' && sel.pra_prot !== 'altro' ? ITEM_BY_ID[sel.pra_prot] : null;
+        const spuProtItem = sel.spu_prot && sel.spu_prot !== 'none' && sel.spu_prot !== 'altro' ? ITEM_BY_ID[sel.spu_prot] : null;
+        const cenProtItem = sel.cen_prot && sel.cen_prot !== 'none' && sel.cen_prot !== 'altro' ? ITEM_BY_ID[sel.cen_prot] : null;
 
-        // 1. Carboidrati proteici a colazione -> bloccano Ricotta proteica e Yogurt greco
         const colHasProteinCarb = !!(colCarbItem && colCarbItem.isProteinRichCarb);
-
-        // 2. Muffin proteico a merenda -> blocca Budino MyProtein e Bevanda MyProtein a merenda
         const merHasMuffin = !!(merCarbItem && merCarbItem.id === 'mer_muffin_pro');
-
-        // 3. Dolci confezionati scelti a colazione o merenda (Plumcake, Kinder brioss, Muffin proteico)
         const colSweetPack = colCarbItem?.sweetPackId || null;
         const merSweetPack = merCarbItem?.sweetPackId || null;
-
-        // 4. Proteine veloci dolci scelte a merenda o spuntino (MyPro, Fruttolo, Actimel)
         const merQuickProt = merProtItem?.quickProtId || null;
         const spuQuickProt = spuProtItem?.quickProtId || null;
-
-        // 5. Insaccato scelto a pranzo -> blocca insaccati a cena
         const praHasCuredMeat = !!(praProtItem && praProtItem.isCuredMeat);
         const praCuredMeatName = praHasCuredMeat ? praProtItem.name : '';
-
-        // 6. Pranzo con proteina già ricca di grassi/formaggio (Teneroni / Bastoncini)
         const praHasRichFatMain = !!(praProtItem && praProtItem.richFatMain);
-
-        // 7. Cena: mamma ha preparato il secondo
         const cenHasMammaMain = !!(cenProtItem && cenProtItem.sourceGroup === 'mamma');
 
         function getItemStatus(item) {
@@ -738,7 +753,7 @@
         setBuilderState((prev) => {
           const nextSelections = { ...prev.selections, [sectionId]: itemId };
 
-          if (itemId !== 'none') {
+          if (itemId !== 'none' && itemId !== 'altro') {
             const chosen = ITEM_BY_ID[itemId];
 
             if (sectionId === 'col_carb' && chosen?.isProteinRichCarb) {
@@ -809,11 +824,41 @@
         }));
       };
 
+      const handleUpdateCustomAltro = (sectionId, field, value) => {
+        setBuilderState((prev) => {
+          const current = prev.customAltro?.[sectionId] || { name: '', kcal: 0, prot: 0 };
+          let nextVal = value;
+          if (field === 'kcal' || field === 'prot') {
+            if (value === '') {
+              nextVal = 0;
+            } else {
+              const parsed = parseFloat(String(value).replace(',', '.'));
+              nextVal = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(5000, parsed));
+            }
+          }
+          return {
+            ...prev,
+            customAltro: {
+              ...prev.customAltro,
+              [sectionId]: {
+                ...current,
+                [field]: nextVal
+              }
+            }
+          };
+        });
+      };
+
       const handleResetDay = () => {
         const fresh = createDefaultBuilderState();
         fresh.recoveryMode = builderState.recoveryMode;
         setBuilderState(fresh);
         setResetConfirmOpen(false);
+      };
+
+      const handleClearNotes = () => {
+        setShoppingNotes('');
+        setClearNotesConfirmOpen(false);
       };
 
       // =====================================================================
@@ -850,7 +895,16 @@
 
           meal.sections.forEach((sec) => {
             const chosenId = builderState.selections[sec.id];
-            if (chosenId && chosenId !== 'none') {
+            if (chosenId === 'altro') {
+              const alt = builderState.customAltro?.[sec.id] || { name: '', kcal: 0, prot: 0 };
+              const k = Number(alt.kcal) || 0;
+              const p = Number(alt.prot) || 0;
+              mealKcal += k;
+              mealProt += p;
+              activeSelectionsCount += 1;
+              const labelName = alt.name && alt.name.trim() ? alt.name.trim() : 'Altro';
+              chosenSummary.push(`${labelName} (${Math.round(k)} kcal · ${p.toFixed(1)}g pro)`);
+            } else if (chosenId && chosenId !== 'none') {
               const item = ITEM_BY_ID[chosenId];
               if (item) {
                 const qty = builderState.amounts[item.id] ?? item.defaultAmount;
@@ -929,7 +983,6 @@
           <header className="sticky top-0 z-30 bg-[#FAF9F5]/95 backdrop-blur-md border-b border-[#DCD7CD] shadow-xs">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                {/* Titolo e sottotitolo */}
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
@@ -940,13 +993,11 @@
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Seleziona "Niente" o gli alimenti per ogni sezione macro: il conteggio si salva automaticamente sul telefono.
+                    Seleziona "Niente", un alimento o "Altro" per ogni sezione macro: il conteggio si salva automaticamente sul telefono.
                   </p>
                 </div>
 
-                {/* Riepilogo Totale Giornata + Navigazione Tab */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {/* KPI Calorie e Proteine */}
                   <div className="flex items-center gap-2 bg-[#F0F5FA] border border-[#C3D4E6] rounded-2xl px-3.5 py-1.5">
                     <div>
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A5F]/75">Calorie Oggi</div>
@@ -963,7 +1014,6 @@
                     </div>
                   </div>
 
-                  {/* Tab Pasti vs Lista Spesa */}
                   <div className="flex items-center gap-1.5 bg-[#ECE8DF] p-1 rounded-xl border border-[#D4CEC2]">
                     <button
                       type="button"
@@ -998,7 +1048,6 @@
                     </button>
                   </div>
 
-                  {/* Pulsante Resetta Giornata */}
                   <button
                     type="button"
                     onClick={() => setResetConfirmOpen(true)}
@@ -1012,14 +1061,14 @@
           </header>
 
           {/* =================================================================
-              MODALE DI CONFERMA RESET GIORNATA
+              MODALE DI CONFERMA RESET GIORNATA (NON TOCCA IL BLOCCO NOTE)
           ================================================================= */}
           {resetConfirmOpen && (
             <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-[#FAF9F5] border border-[#D4CEC2] rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
                 <h3 className="text-lg font-extrabold text-slate-900">Resettare tutta la giornata?</h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Tutte le scelte dei 5 pasti torneranno su <strong>"Niente (0 kcal · 0g pro)"</strong> e le grammature verranno riportate ai valori standard.
+                  Tutte le scelte dei 5 pasti (inclusi eventuali campi <strong>"Altro"</strong>) torneranno su <strong>"Niente (0 kcal · 0g pro)"</strong>. Il <strong>Blocco note della spesa</strong> resterà invece salvato.
                 </p>
                 <div className="flex items-center justify-end gap-2.5 pt-2">
                   <button
@@ -1042,10 +1091,40 @@
           )}
 
           {/* =================================================================
+              MODALE DI CONFERMA AZZERA BLOCCO NOTE
+          ================================================================= */}
+          {clearNotesConfirmOpen && (
+            <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-[#FAF9F5] border border-[#D4CEC2] rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+                <h3 className="text-lg font-extrabold text-slate-900">Azzerare il blocco note della spesa?</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Tutto il testo scritto nel blocco note extra verrà cancellato definitivamente.
+                </p>
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setClearNotesConfirmOpen(false)}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#ECE8DF] hover:bg-[#DFD9CE] text-slate-800 transition"
+                  >
+                    Annulla
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearNotes}
+                    className="px-4 py-2 rounded-xl text-sm font-bold bg-[#8B1E24] hover:bg-[#6E161B] text-white transition shadow-sm"
+                  >
+                    Sì, Azzera Blocco Note
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* =================================================================
               CONTENUTO PRINCIPALE
           ================================================================= */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-            {/* Banner Modalità Mantenimento / Recupero Spalla (Prugna #432C66 + Lavanda #F5F1FA) */}
+            {/* Banner Modalità Mantenimento / Recupero Spalla */}
             <div className="mb-6 bg-[#F5F1FA] border border-[#D6C9E8] rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1099,7 +1178,6 @@
                     COLONNA SINISTRA: I 5 PASTI BEN SEPARATI CON TITOLI GRANDI
                 ============================================================= */}
                 <div className="lg:col-span-8 space-y-8">
-                  {/* Barra filtro rapido per saltare al pasto desiderato */}
                   <div className="flex items-center gap-2 overflow-x-auto pb-1">
                     <button
                       type="button"
@@ -1134,7 +1212,6 @@
                     })}
                   </div>
 
-                  {/* Render delle 5 Grandi Card Pasto */}
                   {MEALS_CONFIG.filter((m) => mealFilter === 'all' || mealFilter === m.id).map((meal) => {
                     const mStat = totals.perMeal[meal.id];
 
@@ -1143,7 +1220,6 @@
                         key={meal.id}
                         className="bg-[#FCFBF9] border-2 border-[#D4CEC2] rounded-3xl shadow-xs overflow-hidden"
                       >
-                        {/* INTESTAZIONE GRANDE DEL PASTO CON SFONDO COLORATO DEDICATO */}
                         <div className={`${meal.headerTint} border-b px-5 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4`}>
                           <div>
                             <div className="flex items-center gap-2.5 flex-wrap">
@@ -1160,7 +1236,6 @@
                             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">{meal.subtitle}</p>
                           </div>
 
-                          {/* Riepilogo in tempo reale del singolo pasto */}
                           <div className="flex items-center gap-2.5 self-start sm:self-center">
                             <div className="bg-[#FDF6EC] border border-[#E6CFA8] rounded-2xl px-3.5 py-2 text-right">
                               <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8A4B08]">
@@ -1271,7 +1346,6 @@
                                   )}
                                 </div>
 
-                                {/* Checkbox opzionale: un po' di miele nel caffè/latte */}
                                 {builderState.baseBreakfastEnabled && (
                                   <div className="pt-2.5 border-t border-[#C3D4E6] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                                     <label className="flex items-center gap-2.5 cursor-pointer select-none">
@@ -1342,16 +1416,18 @@
                             );
                           })()}
 
-                          {/* SEZIONI MACRO DEL PASTO (CARBOIDRATI, PROTEINE, GRASSI, VERDURE) */}
+                          {/* SEZIONI MACRO DEL PASTO */}
                           <div className="space-y-6">
                             {meal.sections.map((sec) => {
                               const selectedId = builderState.selections[sec.id] || 'none';
                               const isNoneSelected = selectedId === 'none';
+                              const isAltroSelected = selectedId === 'altro';
                               const theme = MACRO_THEMES[sec.themeKey] || MACRO_THEMES.carb;
-                              const selectedItem = !isNoneSelected ? ITEM_BY_ID[selectedId] : null;
+                              const selectedItem = !isNoneSelected && !isAltroSelected ? ITEM_BY_ID[selectedId] : null;
                               const selectedQty = selectedItem
                                 ? builderState.amounts[selectedItem.id] ?? selectedItem.defaultAmount
                                 : 0;
+                              const altroData = builderState.customAltro?.[sec.id] || { name: '', kcal: 0, prot: 0 };
 
                               return (
                                 <div
@@ -1360,7 +1436,6 @@
                                     isNoneSelected ? theme.boxIdle : theme.boxActive
                                   }`}
                                 >
-                                  {/* Intestazione Sezione Macro */}
                                   <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b ${theme.headerBorder} pb-2.5`}>
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <span
@@ -1371,6 +1446,10 @@
                                       {isNoneSelected ? (
                                         <span className="text-xs font-semibold text-slate-500">
                                           Nessun alimento selezionato (0 kcal)
+                                        </span>
+                                      ) : isAltroSelected ? (
+                                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${theme.activePill}`}>
+                                          ✓ Selezionato: {altroData.name && altroData.name.trim() ? altroData.name.trim() : 'Altro'} ({Math.round(Number(altroData.kcal) || 0)} kcal · {(Number(altroData.prot) || 0).toFixed(1)}g pro)
                                         </span>
                                       ) : (
                                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${theme.activePill}`}>
@@ -1383,9 +1462,8 @@
                                     )}
                                   </div>
 
-                                  {/* Griglia opzioni con "Niente (0 kcal · 0g pro)" sempre come prima card */}
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    {/* CARD 0: NIENTE / NESSUNO */}
+                                    {/* CARD 0: NIENTE */}
                                     <button
                                       type="button"
                                       onClick={() => handleSelectSectionItem(sec.id, 'none')}
@@ -1438,7 +1516,6 @@
                                               : theme.cardIdle
                                           }`}
                                         >
-                                          {/* Parte cliccabile per selezionare l'ingrediente */}
                                           <button
                                             type="button"
                                             disabled={status.disabled}
@@ -1477,7 +1554,6 @@
                                             </div>
                                           </button>
 
-                                          {/* Badge regola intelligente (blocco o consiglio) */}
                                           {status.badge && (
                                             <div className="text-[11px] font-bold px-2 py-1 rounded-lg bg-[#FDF2F2] text-[#8B1E24] border border-[#E6B8BA]">
                                               Bloccato: {status.badge}
@@ -1494,7 +1570,6 @@
                                             </div>
                                           )}
 
-                                          {/* Controllo quantità/grammatura quando selezionato */}
                                           {isSelected && !status.disabled && (
                                             <div className={`pt-2 border-t ${theme.headerBorder} flex items-center justify-between gap-2`}>
                                               <span className={`text-[11px] font-extrabold ${theme.qtyLabel}`}>
@@ -1533,6 +1608,101 @@
                                         </div>
                                       );
                                     })}
+
+                                    {/* CARD FINALE: ALTRO (CON CALORIE E PROTEINE MODIFICABILI) */}
+                                    <div
+                                      className={`rounded-xl p-3 border transition flex flex-col justify-between gap-2 ${
+                                        isAltroSelected ? theme.cardSelected : theme.cardIdle
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectSectionItem(sec.id, 'altro')}
+                                        className="flex items-start justify-between gap-2 text-left w-full"
+                                      >
+                                        <div className="flex items-start gap-2.5 min-w-0">
+                                          <span
+                                            className={`mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                              isAltroSelected ? theme.radioSelected : 'border-slate-400 text-transparent'
+                                            }`}
+                                          >
+                                            ●
+                                          </span>
+                                          <div className="min-w-0">
+                                            <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900">
+                                              ALTRO
+                                            </div>
+                                            <div className="text-[11px] text-slate-600 mt-0.5">
+                                              {altroData.name && altroData.name.trim()
+                                                ? altroData.name.trim()
+                                                : 'Inserisci calorie e proteine a mano'}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        <div className="text-right shrink-0">
+                                          <div className="text-xs font-extrabold text-[#8A4B08]">
+                                            {Math.round(Number(altroData.kcal) || 0)} kcal
+                                          </div>
+                                          <div className="text-xs font-extrabold text-[#1B5E3A]">
+                                            {(Number(altroData.prot) || 0).toFixed(1)} g pro
+                                          </div>
+                                        </div>
+                                      </button>
+
+                                      {isAltroSelected && (
+                                        <div className={`pt-2.5 border-t ${theme.headerBorder} space-y-2`}>
+                                          <div>
+                                            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
+                                              Cosa hai mangiato (opzionale)
+                                            </label>
+                                            <input
+                                              type="text"
+                                              placeholder="Es. Pizza, Gelato, Panino..."
+                                              value={altroData.name}
+                                              onChange={(e) => handleUpdateCustomAltro(sec.id, 'name', e.target.value)}
+                                              className={`w-full px-2.5 py-1.5 rounded-lg bg-white border ${theme.qtyBorder} text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none`}
+                                            />
+                                          </div>
+
+                                          <div className="grid grid-cols-2 gap-2">
+                                            <div>
+                                              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#8A4B08] mb-1">
+                                                Calorie (kcal)
+                                              </label>
+                                              <input
+                                                type="number"
+                                                inputMode="numeric"
+                                                min="0"
+                                                max="5000"
+                                                step="1"
+                                                value={altroData.kcal === 0 ? '' : altroData.kcal}
+                                                placeholder="0"
+                                                onChange={(e) => handleUpdateCustomAltro(sec.id, 'kcal', e.target.value)}
+                                                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#E6CFA8] text-xs font-extrabold text-[#8A4B08] focus:outline-none"
+                                              />
+                                            </div>
+
+                                            <div>
+                                              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#1B5E3A] mb-1">
+                                                Proteine (g)
+                                              </label>
+                                              <input
+                                                type="number"
+                                                inputMode="decimal"
+                                                min="0"
+                                                max="500"
+                                                step="0.5"
+                                                value={altroData.prot === 0 ? '' : altroData.prot}
+                                                placeholder="0"
+                                                onChange={(e) => handleUpdateCustomAltro(sec.id, 'prot', e.target.value)}
+                                                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#BBD9C7] text-xs font-extrabold text-[#1B5E3A] focus:outline-none"
+                                              />
+                                            </div>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
                               );
@@ -1561,7 +1731,6 @@
                       </span>
                     </div>
 
-                    {/* Box Calorie e Proteine Totali */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="rounded-2xl bg-[#FDF6EC] border border-[#E6CFA8] p-3.5">
                         <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#8A4B08]">
@@ -1584,7 +1753,6 @@
                       </div>
                     </div>
 
-                    {/* Riepilogo pasto per pasto */}
                     <div className="space-y-2">
                       <div className="text-xs font-extrabold uppercase tracking-wider text-[#1E3A5F]/80">
                         Dettaglio per Pasto
@@ -1615,7 +1783,6 @@
                       })}
                     </div>
 
-                    {/* Pulsanti azione rapida */}
                     <div className="pt-2 border-t border-[#C3D4E6] flex items-center gap-2">
                       <button
                         type="button"
@@ -1634,15 +1801,14 @@
                     </div>
                   </div>
 
-                  {/* Nota informativa */}
                   <div className="rounded-2xl bg-[#FAF9F5] border border-[#D4CEC2] p-4 text-xs text-slate-600 leading-relaxed">
-                    <strong className="text-slate-800">Come funziona il salvataggio:</strong> ogni selezione e grammatura resta salvata nella memoria del tuo telefono o browser anche se chiudi la pagina, finché non premi <strong>Resetta Giornata</strong>. Valori calcolati su medie standard da supermercato (MD / Été).
+                    <strong className="text-slate-800">Come funziona il salvataggio:</strong> ogni selezione, quantità o voce <strong>Altro</strong> resta salvata nella memoria del tuo telefono anche se chiudi la pagina, finché non premi <strong>Resetta Giornata</strong>. Il blocco note nella lista della spesa ha una memoria separata.
                   </div>
                 </aside>
               </div>
             ) : (
               /* ===============================================================
-                 TAB LISTA DELLA SPESA (MD & ÉTÉ · ZERO FRUTTA SECCA)
+                 TAB LISTA DELLA SPESA + BLOCCO NOTE INDIPENDENTE IN FONDO
               =============================================================== */
               <div className="space-y-6">
                 <div className="bg-[#FAF9F5] border-2 border-[#D4CEC2] rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1740,6 +1906,51 @@
                     );
                   })}
                 </div>
+
+                {/* =============================================================
+                    BLOCCO NOTE SPESA EXTRA (MEMORIA INDIPENDENTE DAL RESET)
+                ============================================================= */}
+                <section className="bg-[#FFFDF7] border-2 border-[#D4CEC2] rounded-3xl p-5 sm:p-6 shadow-xs space-y-3.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5DFD3] pb-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#432C66] text-white">
+                          Blocco Note Spesa
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#1B5E3A] bg-[#EFF7F2] px-2 py-0.5 rounded-full border border-[#BBD9C7]">
+                          Protetto dal Reset Giornata
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-black text-slate-900 mt-1">
+                        Appunti &amp; Extra da Comprare
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Segna qui altre cose da prendere al supermercato o comprate al volo: anche se azzeri la giornata o le spunte, questo testo resta salvato finché non premi <strong>Azzera blocco note</strong>.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={!shoppingNotes.trim()}
+                      onClick={() => setClearNotesConfirmOpen(true)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition shrink-0 self-start sm:self-center ${
+                        shoppingNotes.trim()
+                          ? 'bg-[#FDF2F2] hover:bg-[#8B1E24] text-[#8B1E24] hover:text-white border-[#E6B8BA]'
+                          : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                      }`}
+                    >
+                      Azzera blocco note
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={5}
+                    value={shoppingNotes}
+                    onChange={(e) => setShoppingNotes(e.target.value)}
+                    placeholder="Scrivi qui tutto ciò che ti serve comprare in più (es. acqua, bagnoschiuma, detersivo, altri cibi fuori lista...)"
+                    className="w-full rounded-2xl bg-white border border-[#D4CEC2] focus:border-[#432C66] focus:outline-none p-4 text-sm text-slate-800 placeholder:text-slate-400 leading-relaxed shadow-2xs"
+                  />
+                </section>
               </div>
             )}
           </main>
